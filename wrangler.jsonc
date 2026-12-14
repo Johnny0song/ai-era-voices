@@ -1,0 +1,25 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "ai-era-voices",
+  "main": "src/index.tsx",
+  "compatibility_date": "2026-12-01",
+  "assets": {
+    "directory": "./public",
+    "binding": "ASSETS"
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ai-era-voices",
+      // 线上数据库（区域 APAC），由 `wrangler d1 create ai-era-voices` 创建
+      "database_id": "fb289f42-133a-4ea8-97de-ccba32826730",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "vars": {
+    // 线上 Turnstile 站点密钥（公开值，只对 ai-era-voices.ai-era-voices.workers.dev 有效）。
+    // 本地开发在 .dev.vars 里用测试密钥覆盖它；测试在 vitest.config.ts 里固定用测试密钥。
+    "TURNSTILE_SITE_KEY": "0x4AAAAAAGvBmb1TdUPY8edT",
+    "EDGE_CACHE": "on"
+  }
+}

@@ -1,0 +1,20 @@
+{
+  // Worker 和接口测试用这份。浏览器脚本用 tsconfig.client.json，Node 脚本和 Node 测试用 tsconfig.node.json：
+  // 三个运行环境的全局类型互相冲突，必须分开检查。
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "lib": ["ES2022"],
+    "types": ["@cloudflare/workers-types", "@cloudflare/vitest-plugin/types"],
+    "jsx": "react-jsx",
+    "jsxImportSource": "hono/jsx",
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "resolveJsonModule": true,
+    "skipLibCheck": true,
+    "noEmit": true
+  },
+  "include": ["src", "test/api"],
+  "exclude": ["src/client"]
+}

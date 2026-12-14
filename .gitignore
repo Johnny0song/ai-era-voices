@@ -1,0 +1,15 @@
+node_modules/
+.wrangler/
+.dev.vars
+.env
+.env.*
+!.env.example
+.DS_Store
+
+# 生成物：由 pnpm occupations / design / build:client 产出，不进仓库
+data/generated/
+public/assets/
+public/data/
+
+# 线上管理密钥的本地备份，不进仓库
+.admin-token.production

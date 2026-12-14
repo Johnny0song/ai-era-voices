@@ -1,0 +1,35 @@
+{
+  "name": "ai-era-voices",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "setup:local": "pnpm occupations && pnpm design && pnpm build:client && pnpm db:local",
+    "dev": "pnpm build:client && wrangler dev",
+    "build:client": "vite build",
+    "design": "tsx scripts/build-design.ts",
+    "occupations": "tsx scripts/build-occupations.ts",
+    "db:local": "wrangler d1 migrations apply DB --local && wrangler d1 execute DB --local --file=data/generated/seed.sql",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.client.json && tsc --noEmit -p tsconfig.node.json"
+  },
+  "dependencies": {
+    "hono": "^5.0.3"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.11.3",
+    "@cloudflare/workers-types": "^5.20261211.1",
+    "@types/node": "^26.6.12",
+    "tsx": "^4.23.16",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.3",
+    "vitest": "^4.1.12",
+    "wrangler": "^4.173.1",
+    "yaml": "^2.9.1"
+  },
+  "pnpm": {
+    "onlyBuiltDependencies": [
+      "esbuild",
+      "workerd"
+    ]
+  }
+}

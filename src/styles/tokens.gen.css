@@ -1,0 +1,63 @@
+/* 由 pnpm design 从 DESIGN.md 生成，不要手工修改。 */
+
+:root {
+  color-scheme: light dark;
+  --bg: #FAF7F2;
+  --surface: #FFFFFF;
+  --surface-2: #F2EDE4;
+  --ink: #1F1B16;
+  --ink-muted: #655C51;
+  --border: #E2D9CC;
+  --border-strong: #8C8274;
+  --button: #1F1B16;
+  --on-button: #FAF7F2;
+  --focus: #1D5FA8;
+  --danger: #A8321C;
+  --s-optimistic: #2466A8;
+  --s-cautious: #1B7F73;
+  --s-mixed: #A66F0B;
+  --s-worried: #BF4326;
+  --s-indifferent: #7A7368;
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans CJK SC", sans-serif;
+  --font-serif: "Iowan Old Style", "Palatino Linotype", Georgia, "Songti SC", "Noto Serif CJK SC", "Source Han Serif SC", serif;
+  --fs-xs: 13px;
+  --fs-sm: 14px;
+  --fs-base: 16px;
+  --fs-md: 17px;
+  --fs-lg: 20px;
+  --fs-xl: 26px;
+  --fs-2xl: 34px;
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+  --sp-8: 72px;
+  --r-sm: 6px;
+  --r-md: 10px;
+  --r-pill: 999px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #171411;
+    --surface: #211D19;
+    --surface-2: #2B2621;
+    --ink: #EFE9E0;
+    --ink-muted: #ADA396;
+    --border: #3A332C;
+    --border-strong: #857B6E;
+    --button: #EFE9E0;
+    --on-button: #171411;
+    --focus: #7FB2EA;
+    --danger: #F08A72;
+    --s-optimistic: #6FA8E0;
+    --s-cautious: #52BFAF;
+    --s-mixed: #DDA94A;
+    --s-worried: #EB7A5E;
+    --s-indifferent: #A39B90;
+  }
+}
+
