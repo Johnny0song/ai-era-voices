@@ -1,5 +1,7 @@
 export const LANGS = ['zh', 'en'] as const
 export type Lang = (typeof LANGS)[number]
+/** 默认语言：根地址和没有语言前缀的地址都进这个语言，不看浏览器语言。中文版从页头的语言切换进入。 */
+export const DEFAULT_LANG: Lang = 'en'
 
 /** 整体感受，固定五种。改动需要同时改迁移里的 CHECK、DESIGN.md 的感受色和文案。 */
 export const SENTIMENTS = ['optimistic', 'cautious', 'mixed', 'worried', 'indifferent'] as const

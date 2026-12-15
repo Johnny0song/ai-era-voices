@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest'
-import { pickLang } from '../../src/lib/i18n'
 import { networkKey } from '../../src/lib/network'
 import { charLength, cleanText, containsUrl, parseId } from '../../src/lib/validate'
 
@@ -36,16 +35,6 @@ describe('文本校验', () => {
     for (const bad of ['0', '-1', '1.5', 'abc', '', '99999999999999999999', null, undefined]) {
       expect(parseId(bad), String(bad)).toBeNull()
     }
-  })
-})
-
-describe('语言选择', () => {
-  it('取浏览器首选的受支持语言，都不支持时用英文', () => {
-    expect(pickLang('zh-TW,zh;q=0.9')).toBe('zh')
-    expect(pickLang('en-US,en;q=0.9,zh;q=0.8')).toBe('en')
-    expect(pickLang('ja,zh;q=0.5,en;q=0.9')).toBe('en')
-    expect(pickLang('ja,ko')).toBe('en')
-    expect(pickLang(null)).toBe('en')
   })
 })
 

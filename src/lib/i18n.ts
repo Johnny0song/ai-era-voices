@@ -15,22 +15,6 @@ export function t(lang: Lang, key: string, vars?: Record<string, string | number
   return s
 }
 
-/** 按浏览器的 Accept-Language 选语言：排在最前的受支持语言 */
-export function pickLang(acceptLanguage: string | undefined | null): Lang {
-  const prefs = (acceptLanguage ?? '')
-    .split(',')
-    .map((part) => {
-      const [tag = '', q] = part.trim().split(';q=')
-      return { tag: tag.toLowerCase(), q: q === undefined ? 1 : Number(q) || 0 }
-    })
-    .sort((a, b) => b.q - a.q)
-  for (const { tag } of prefs) {
-    const base = tag.split('-')[0]
-    if (isLang(base)) return base
-  }
-  return 'en'
-}
-
 export function otherLang(lang: Lang): Lang {
   return lang === 'zh' ? 'en' : 'zh'
 }

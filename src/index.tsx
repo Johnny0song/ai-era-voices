@@ -6,8 +6,17 @@ import { api } from './api'
 import groups from './data/isco-groups.json'
 import type { AppEnv } from './env'
 import { edgeCached } from './lib/cache'
-import { FEATURED_SLUGS, LANGS, LIMITS, PAGE_CACHE_SECONDS, SENTIMENTS, type Lang, type Sentiment } from './lib/constants'
-import { isLang, pickLang } from './lib/i18n'
+import {
+  DEFAULT_LANG,
+  FEATURED_SLUGS,
+  LANGS,
+  LIMITS,
+  PAGE_CACHE_SECONDS,
+  SENTIMENTS,
+  type Lang,
+  type Sentiment,
+} from './lib/constants'
+import { isLang } from './lib/i18n'
 import {
   activeTags,
   getMessage,
@@ -110,10 +119,10 @@ const cacheKey = (base: string, q: FeedQuery) => feedUrl(base, q, { page: q.page
 
 // ---------- 根路径：按浏览器语言跳转 ----------
 
+// 根地址固定进默认语言（英文），不按浏览器语言跳转
 app.get('/', (c) => {
-  c.header('Vary', 'Accept-Language')
   c.header('Cache-Control', 'no-store')
-  return c.redirect(`/${pickLang(c.req.header('accept-language'))}`, 302)
+  return c.redirect(`/${DEFAULT_LANG}`, 302)
 })
 
 app.route('/api', api)
@@ -251,7 +260,7 @@ app.get(`${L}/about`, (c) => {
 
 app.notFound((c) => {
   const first = new URL(c.req.url).pathname.split('/')[1]
-  const lang = isLang(first) ? first : pickLang(c.req.header('accept-language'))
+  const lang = isLang(first) ? first : DEFAULT_LANG
   return notFound(c, lang)
 })
 

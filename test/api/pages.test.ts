@@ -9,12 +9,20 @@ beforeEach(async () => {
 const get = (path: string, headers?: Record<string, string>) => new Device().call(path, { headers })
 
 describe('页面', () => {
-  it('根路径按浏览器语言跳转', async () => {
-    const zh = await get('/', { 'accept-language': 'zh-CN,zh;q=0.9,en;q=0.8' })
-    expect([zh.status, zh.headers.get('location')]).toEqual([302, '/zh'])
-    const en = await get('/', { 'accept-language': 'fr-FR,fr;q=0.9,en;q=0.5,zh;q=0.1' })
-    expect(en.headers.get('location')).toBe('/en')
-    expect((await get('/')).headers.get('location')).toBe('/en')
+  it('根路径固定进英文版，不看浏览器语言；中文版仍可直接访问', async () => {
+    for (const accept of ['zh-CN,zh;q=0.9,en;q=0.8', 'fr-FR,fr;q=0.9', undefined]) {
+      const res = await get('/', accept ? { 'accept-language': accept } : undefined)
+      expect([res.status, res.headers.get('location')], String(accept)).toEqual([302, '/en'])
+    }
+    const zh = await get('/zh', { 'accept-language': 'en-US' })
+    expect(zh.status).toBe(200)
+    expect(await zh.text()).toContain('<html lang="zh-Hans">')
+  })
+
+  it('没有语言前缀的未知地址，404 页用英文', async () => {
+    const res = await get('/no-such-page', { 'accept-language': 'zh-CN' })
+    expect(res.status).toBe(404)
+    expect(await res.text()).toContain('<html lang="en">')
   })
 
   it('浏览页面不下发 Cookie（页面才能被缓存，也不追踪只读的访客）', async () => {
