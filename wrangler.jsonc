@@ -1,6 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "ai-era-voices",
+  // Worker 名决定免费域名的第一段：songjun.ai-era-voices.workers.dev（第二段是账号子域）。
+  // 改这个名字再发布等于新建一个 Worker，密钥要重新配置，Turnstile 站点也要加上新域名。
+  "name": "songjun",
   "main": "src/index.tsx",
   "compatibility_date": "2026-12-01",
   "assets": {
@@ -17,7 +19,7 @@
     }
   ],
   "vars": {
-    // 线上 Turnstile 站点密钥（公开值，只对 ai-era-voices.ai-era-voices.workers.dev 有效）。
+    // 线上 Turnstile 站点密钥（公开值，只对 Turnstile 站点里登记的域名有效，现在是 songjun.ai-era-voices.workers.dev）。
     // 本地开发在 .dev.vars 里用测试密钥覆盖它；测试在 vitest.config.ts 里固定用测试密钥。
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGvBmb1TdUPY8edT",
     "EDGE_CACHE": "on"

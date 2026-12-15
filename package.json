@@ -1,6 +1,7 @@
 {
   "name": "ai-era-voices",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "scripts": {
     "setup:local": "pnpm occupations && pnpm design && pnpm build:client && pnpm db:local",

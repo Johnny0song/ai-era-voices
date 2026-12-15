@@ -94,7 +94,9 @@ This service uses the ESCO classification of the European Commission.
 
 ## 线上地址
 
-<https://ai-era-voices.ai-era-voices.workers.dev>（Cloudflare Workers 免费版，数据库在 APAC 区域）
+<https://songjun.ai-era-voices.workers.dev>（Cloudflare Workers 免费版，数据库在 APAC 区域）
+
+网址第一段 `songjun` 是 Worker 名（`wrangler.jsonc` 的 `name`），第二段 `ai-era-voices` 是 Cloudflare 账号的 workers.dev 子域。
 
 线上管理密钥的本地备份在 `.admin-token.production`（不进仓库）。
 
@@ -117,7 +119,7 @@ This service uses the ESCO classification of the European Commission.
    pnpm wrangler d1 create ai-era-voices
    ```
 
-3. 在 Cloudflare 后台的 Turnstile 里新建一个站点，域名填将要使用的域名（免费域名形如 `ai-era-voices.<账号子域>.workers.dev`）。把得到的站点密钥（site key）填进 `wrangler.jsonc` 的 `TURNSTILE_SITE_KEY`；私钥留到第 6 步。域名要等第 5 步发布后才知道，所以实际顺序是先发布，再建 Turnstile 站点、改站点密钥并重新发布。也可以用 `pnpm wrangler turnstile widget create <名称> --domain <域名> --mode managed` 在命令行里创建（现在线上用的站点就是这样建的）。换域名时要把新域名加进这个站点的允许域名，否则人机验证会失败。
+3. 在 Cloudflare 后台的 Turnstile 里新建一个站点，域名填将要使用的域名（免费域名形如 `<Worker 名>.<账号子域>.workers.dev`）。把得到的站点密钥（site key）填进 `wrangler.jsonc` 的 `TURNSTILE_SITE_KEY`；私钥留到第 6 步。域名要等第 5 步发布后才知道，所以实际顺序是先发布，再建 Turnstile 站点、改站点密钥并重新发布。也可以用 `pnpm wrangler turnstile widget create <名称> --domain <域名> --mode managed` 在命令行里创建（现在线上用的站点就是这样建的）。换域名时要把新域名加进这个站点的允许域名，否则人机验证会失败。
 
 4. 生成数据和前端文件，建线上表并导入职业：
 
@@ -164,6 +166,24 @@ This service uses the ESCO classification of the European Commission.
 `IP_SALT` 和 `COOKIE_SECRET` 上线后不要更换：换了以后，已有的限流记录、点赞去重和访问者的匿名标识全部对不上。
 
 以后更新职业数据：改 `data/` 后重跑 `pnpm occupations`，再执行第 4 步的最后一条命令。导入语句是幂等的，不会影响已有留言和计数。
+
+## 许可
+
+代码按 MIT 许可发布，见 [LICENSE](LICENSE)。数据不全在 MIT 范围内：
+
+| 文件 | 来源 | 许可 |
+|---|---|---|
+| `data/esco-occupations.json` | 欧盟委员会的 ESCO 职业分类，由 `scripts/fetch-esco.ts` 从官方接口拉取 | © European Union，不在 MIT 范围内。按欧盟委员会的复用政策使用：<https://commission.europa.eu/legal-notice_en>（默认 CC BY 4.0，要求署名并注明改动） |
+| `data/occupations.zh.json` | 本项目对 ESCO 英文职业名的机器翻译，非官方译名 | 译文随代码按 MIT 发布；它是 ESCO 名称的衍生内容，复用时同样需要保留 ESCO 署名 |
+| `data/occupations.extra.json`、`data/occupations.overrides.json` | 本项目手工整理 | MIT |
+
+对 ESCO 数据做的改动：只保留职业的名称、编码、官方链接和一部分英文别名，没有收录职业描述、技能等其他内容；中文名称是本项目自己翻译的；另外补充了 19 个 ESCO 没有的条目。
+
+复用 ESCO 数据时需要保留这句署名：This service uses the ESCO classification of the European Commission.
+
+说明：ESCO 官网没有找到单独针对数据集的许可页面，上面的依据是欧盟委员会的通用法律声明。如果要把这份数据用在别处，请自行向 ESCO 确认（<https://esco.ec.europa.eu/en/contact>）。
+
+网站上的留言和评论由访问者匿名发布，不在本仓库里，也不在上述许可范围内。
 
 ## 已知限制
 
