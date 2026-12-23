@@ -97,9 +97,9 @@ This service uses the ESCO classification of the European Commission.
 
 ## 线上地址
 
-<https://songjun.ai-era-voices.workers.dev>（Cloudflare Workers 免费版，数据库在 APAC 区域）
+<https://work-voices.songlabs.workers.dev>（Cloudflare Workers 免费版，数据库在 APAC 区域）
 
-网址第一段 `songjun` 是 Worker 名（`wrangler.jsonc` 的 `name`），第二段 `ai-era-voices` 是 Cloudflare 账号的 workers.dev 子域。
+网址第一段 `work-voices` 是 Worker 名（`wrangler.jsonc` 的 `name`），第二段 `songlabs` 是 Cloudflare 账号的 workers.dev 子域。2026-12-23 在 Cloudflare 后台把账号子域从 `ai-era-voices` 改成 `songlabs`、Worker 从 `songjun` 改成 `work-voices`，旧地址不再可用。
 
 线上管理密钥的本地备份在 `.admin-token.production`（不进仓库）。
 

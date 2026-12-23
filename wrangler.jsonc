@@ -1,10 +1,15 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  // Worker 名决定免费域名的第一段：songjun.ai-era-voices.workers.dev（第二段是账号子域）。
-  // 改这个名字再发布等于新建一个 Worker，密钥要重新配置，Turnstile 站点也要加上新域名。
-  "name": "songjun",
+  // Worker 名决定免费域名的第一段：work-voices.songlabs.workers.dev（第二段是账号子域）。
+  // 这个名字要和线上的 Worker 一致：只改这里再发布，等于新建一个 Worker，密钥要重新配置，Turnstile 站点也要加上新域名。
+  // 要改名就在 Cloudflare 后台改：密钥、版本记录都会保留，但域名会变，Turnstile 站点仍要加上新域名；改完再把这里改成一致。
+  "name": "work-voices",
   "main": "src/index.tsx",
   "compatibility_date": "2026-12-01",
+  // 只开正式的 workers.dev 地址，关掉预览地址。不写 preview_urls 时它跟着 workers.dev 一起开，
+  // 旧版本的代码能通过 <版本号前 8 位>-work-voices.songlabs.workers.dev 访问（2026-12-23 实测上一个版本可以），修过的问题在那里还在。
+  "workers_dev": true,
+  "preview_urls": false,
   "assets": {
     "directory": "./public",
     "binding": "ASSETS"
@@ -19,7 +24,7 @@
     }
   ],
   "vars": {
-    // 线上 Turnstile 站点密钥（公开值，只对 Turnstile 站点里登记的域名有效，现在是 songjun.ai-era-voices.workers.dev）。
+    // 线上 Turnstile 站点密钥（公开值，只对 Turnstile 站点里登记的域名有效，现在是 work-voices.songlabs.workers.dev）。
     // 本地开发在 .dev.vars 里用测试密钥覆盖它；测试在 vitest.config.ts 里固定用测试密钥。
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGvBmb1TdUPY8edT",
     "EDGE_CACHE": "on"
