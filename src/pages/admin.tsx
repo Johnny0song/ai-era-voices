@@ -1,7 +1,8 @@
 // 极简管理页：复核被举报的内容、审核用户填写的职业。只有中文。
 // 入口 /admin，用 ADMIN_TOKEN 登录；没有配置 ADMIN_TOKEN、密钥太短、线上用了测试密钥时整个管理页不存在（404）。
 // 登录按 IP 限流：密钥再长，也不该让人无限次地试。
-import { Hono, type Context } from 'hono'
+import { Hono, type Context, type MiddlewareHandler } from 'hono'
+import { bodyLimit } from 'hono/body-limit'
 import { deleteCookie, getSignedCookie, setSignedCookie } from 'hono/cookie'
 import { html } from 'hono/html'
 import type { Child, FC } from 'hono/jsx'
@@ -31,8 +32,36 @@ async function sha256(text: string): Promise<string> {
   return [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('')
 }
 
+/** 密钥最长多少字符。超过的直接算不对，不拿去算哈希 */
+const MAX_TOKEN_LENGTH = 256
+
+/** 比对密钥：两边先算哈希（长度就一样了），再用恒定时间的比较，耗时不随猜对了几位变化 */
+async function sameSecret(given: string, expected: string): Promise<boolean> {
+  if (given.length > MAX_TOKEN_LENGTH) return false
+  const enc = new TextEncoder()
+  const [a, b] = await Promise.all([
+    crypto.subtle.digest('SHA-256', enc.encode(given)),
+    crypto.subtle.digest('SHA-256', enc.encode(expected)),
+  ])
+  return crypto.subtle.timingSafeEqual(a, b)
+}
+
+/**
+ * 给管理 Cookie 签名的密钥：COOKIE_SECRET 加上 ADMIN_TOKEN 的哈希。
+ * 这样换掉登录密钥，所有已经发出去的管理 Cookie 立刻失效；不然被拷走的 Cookie 在到期前一直能用。
+ * 只用于管理登录；访问者的匿名标识（src/lib/identity.ts）仍然只用 COOKIE_SECRET，换登录密钥不影响它。
+ */
+async function sessionKey(c: Context<AppEnv>): Promise<string> {
+  return `${c.env.COOKIE_SECRET}.${await sha256(c.env.ADMIN_TOKEN ?? '')}`
+}
+
+/**
+ * Cookie 的值是到期时间（Unix 秒），签名保证改不了；浏览器端的 maxAge 管不住被拷走的 Cookie，所以服务端自己查到期。
+ * 服务端不存会话：退出只是删掉浏览器里的 Cookie，要让所有会话立刻失效就换 ADMIN_TOKEN。
+ */
 async function isAdmin(c: Context<AppEnv>): Promise<boolean> {
-  return (await getSignedCookie(c, c.env.COOKIE_SECRET, COOKIE)) === '1'
+  const v = await getSignedCookie(c, await sessionKey(c), COOKIE)
+  return typeof v === 'string' && /^\d{1,12}$/.test(v) && Number(v) > Date.now() / 1000
 }
 
 /**
@@ -49,6 +78,12 @@ function adminEnabled(c: Context<AppEnv>): boolean {
 function fromThisSite(c: Context<AppEnv>): boolean {
   return c.req.header('origin') === new URL(c.req.url).origin
 }
+
+/**
+ * 管理页的表单都只有几个短字段，请求体最多 8KB。
+ * 每个路由都把它排在"拦人"的检查后面：被拦下的请求一个字节的请求体都不读。
+ */
+const smallBody = bodyLimit({ maxSize: 8 * 1024, onError: (c) => c.text('Payload Too Large', 413) })
 
 const Shell: FC<{ title: string; children?: Child }> = ({ title, children }) => (
   <html lang="zh-Hans">
@@ -191,19 +226,25 @@ admin.get('/', async (c) => {
   return c.html(html`<!doctype html>${(<Queue {...queue} />)}`)
 })
 
-admin.post('/login', async (c) => {
+/**
+ * 登录页谁都能请求，所以顺序是：先占名额，再读请求体（最多 8KB），最后比对。
+ * 试满的 IP 连请求体都不读、比对也轮不到，密钥对了也一样；超过 8KB 的请求同样算一次尝试。
+ */
+const takeLoginSlot: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (!fromThisSite(c)) return c.text('Forbidden', 403)
-  const form = await c.req.parseBody()
-  const token = typeof form.token === 'string' ? form.token : ''
-  // 先占名额再比对：试满的 IP 连比对都轮不到，密钥对了也一样
-  const ip = await ipHash(c)
-  if (!(await takeAdminLoginSlot(c.env.DB, ip, Math.floor(Date.now() / 1000)))) {
+  if (!(await takeAdminLoginSlot(c.env.DB, await ipHash(c), Math.floor(Date.now() / 1000)))) {
     return c.html(html`<!doctype html>${(<Login failed="limit" />)}`, 429)
   }
-  // 比较两边的哈希，避免按字符比较泄露长度和前缀
-  if ((await sha256(token)) !== (await sha256(c.env.ADMIN_TOKEN ?? ''))) return c.redirect('/admin?failed=1', 303)
-  await clearAdminLoginAttempts(c.env.DB, ip)
-  await setSignedCookie(c, COOKIE, '1', c.env.COOKIE_SECRET, {
+  await next()
+}
+
+admin.post('/login', takeLoginSlot, smallBody, async (c) => {
+  const form = await c.req.parseBody()
+  const token = typeof form.token === 'string' ? form.token : ''
+  if (!(await sameSecret(token, c.env.ADMIN_TOKEN ?? ''))) return c.redirect('/admin?failed=1', 303)
+  await clearAdminLoginAttempts(c.env.DB, await ipHash(c))
+  const expires = Math.floor(Date.now() / 1000) + HOURS_12
+  await setSignedCookie(c, COOKIE, String(expires), await sessionKey(c), {
     path: '/admin',
     httpOnly: true,
     sameSite: 'Strict',
@@ -219,8 +260,12 @@ admin.post('/logout', async (c) => {
   return c.redirect('/admin', 303)
 })
 
-admin.post('/action', async (c) => {
+const requireAdmin: MiddlewareHandler<AppEnv> = async (c, next) => {
   if (!fromThisSite(c) || !(await isAdmin(c))) return c.text('Forbidden', 403)
+  await next()
+}
+
+admin.post('/action', requireAdmin, smallBody, async (c) => {
   const form = await c.req.parseBody()
   const id = parseId(form.id)
   const { kind, action } = form
