@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { ADMIN_LOGIN_PER_HOUR as LIMIT } from '../../src/lib/constants'
 import { counters, Device, env, mockTurnstile, one, postMessage, resetDb } from './helpers'
 
 const ORIGIN = 'http://localhost'
@@ -66,6 +67,68 @@ describe('管理页的门', () => {
   it('没有配置 ADMIN_TOKEN 时管理页不存在', async () => {
     const res = await new Device().call('/admin', { env: { ...env, ADMIN_TOKEN: undefined } })
     expect(res.status).toBe(404)
+  })
+
+  it('密钥太短时管理页不存在', async () => {
+    const res = await new Device().call('/admin', { env: { ...env, ADMIN_TOKEN: 'short-token' } })
+    expect(res.status).toBe(404)
+  })
+
+  it('线上域名用测试密钥时管理页不存在，换成正式密钥才打开', async () => {
+    const online = 'https://voices.example/admin'
+    expect((await new Device().call(online)).status).toBe(404)
+    const real = { ...env, ADMIN_TOKEN: 'a3f09c1e7b5d42688c0f1e2d3b4a5968' }
+    expect((await new Device().call(online, { env: real })).status).toBe(200)
+  })
+})
+
+describe('管理登录限流', () => {
+  const tryLogin = (ip: string, token: string) =>
+    new Device(ip).call('/admin/login', { form: { token }, origin: ORIGIN })
+
+  it('上限是每小时 10 次', () => {
+    expect(LIMIT).toBe(10)
+  })
+
+  it('同一 IP 试满上限后，密钥对了也登不进；换一个 IP 不受影响', async () => {
+    for (let i = 0; i < LIMIT; i++) {
+      expect((await tryLogin('192.0.2.9', `wrong-${i}`)).headers.get('location')).toBe('/admin?failed=1')
+    }
+    const blocked = await tryLogin('192.0.2.9', 'test-admin-token')
+    expect(blocked.status).toBe(429)
+    expect(await blocked.text()).toContain('尝试次数太多')
+    expect(blocked.headers.get('set-cookie')).toBeNull()
+
+    const other = await tryLogin('192.0.2.10', 'test-admin-token')
+    expect(other.status).toBe(303)
+    expect(other.headers.get('location')).toBe('/admin')
+  })
+
+  it('登录成功会清零，之后还能再试满上限', async () => {
+    for (let i = 0; i < LIMIT - 1; i++) await tryLogin('192.0.2.9', `wrong-${i}`)
+    expect((await tryLogin('192.0.2.9', 'test-admin-token')).headers.get('location')).toBe('/admin')
+    expect(await one('SELECT COUNT(*) AS n FROM admin_login_attempts')).toEqual({ n: 0 })
+    for (let i = 0; i < LIMIT; i++) {
+      expect((await tryLogin('192.0.2.9', `wrong-${i}`)).headers.get('location')).toBe('/admin?failed=1')
+    }
+    expect((await tryLogin('192.0.2.9', 'wrong')).status).toBe(429)
+  })
+
+  it('一小时前的尝试不算数', async () => {
+    const old = Math.floor(Date.now() / 1000) - 3601
+    await tryLogin('192.0.2.9', 'wrong')
+    await env.DB.prepare('UPDATE admin_login_attempts SET created_at = ?1').bind(old).run()
+    for (let i = 0; i < LIMIT; i++) {
+      expect((await tryLogin('192.0.2.9', `wrong-${i}`)).headers.get('location')).toBe('/admin?failed=1')
+    }
+    expect(await one('SELECT COUNT(*) AS n FROM admin_login_attempts')).toEqual({ n: LIMIT })
+  })
+
+  it('不存原始 IP，只存哈希', async () => {
+    await tryLogin('192.0.2.9', 'wrong')
+    const row = await one<{ ip_hash: string }>('SELECT ip_hash FROM admin_login_attempts')
+    expect(row?.ip_hash).toMatch(/^[0-9a-f]{32}$/)
+    expect(row?.ip_hash).not.toContain('192.0.2.9')
   })
 })
 

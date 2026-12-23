@@ -1,4 +1,4 @@
-import { RATE } from './constants'
+import { ADMIN_LOGIN_PER_HOUR, RATE } from './constants'
 
 type Table = keyof typeof RATE
 
@@ -33,4 +33,29 @@ export function withinLimit(table: Table, voterParam: string, ipParam: string, s
   const limit = RATE[table]
   return `(SELECT COUNT(*) FROM ${table} WHERE voter_id = ${voterParam} AND created_at > ${sinceParam}) < ${limit.voter}
       AND (SELECT COUNT(*) FROM ${table} WHERE ip_hash = ${ipParam} AND created_at > ${sinceParam}) < ${limit.ip}`
+}
+
+/**
+ * 管理登录先占一个名额，占到了才去比对密钥；返回 false 表示这个 IP 过去一小时已经试满。
+ * 名额条件写在插入语句里，同时到达的请求也只有上限那么多次能拿去比对。
+ * 顺带清掉一小时前的记录，这张表不会一直变大。
+ */
+export async function takeAdminLoginSlot(db: D1Database, ip: string, now: number): Promise<boolean> {
+  const since = now - RATE_WINDOW_SECONDS
+  const [, taken] = await db.batch([
+    db.prepare('DELETE FROM admin_login_attempts WHERE created_at <= ?1').bind(since),
+    db
+      .prepare(
+        `INSERT INTO admin_login_attempts (ip_hash, created_at)
+         SELECT ?1, ?2
+         WHERE (SELECT COUNT(*) FROM admin_login_attempts WHERE ip_hash = ?1 AND created_at > ?3) < ${ADMIN_LOGIN_PER_HOUR}`,
+      )
+      .bind(ip, now, since),
+  ])
+  return (taken?.meta.changes ?? 0) > 0
+}
+
+/** 登录成功后清掉这个 IP 的尝试记录，管理员正常登录、退出不会把自己锁在外面 */
+export async function clearAdminLoginAttempts(db: D1Database, ip: string): Promise<void> {
+  await db.prepare('DELETE FROM admin_login_attempts WHERE ip_hash = ?1').bind(ip).run()
 }

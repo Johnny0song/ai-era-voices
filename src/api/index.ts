@@ -3,7 +3,7 @@ import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import type { AppEnv } from '../env'
 import { purgePages } from '../lib/cache'
-import type { Lang } from '../lib/constants'
+import { MIN_SECRET_LENGTH, type Lang } from '../lib/constants'
 import { t } from '../lib/i18n'
 import { ensureVoter, ipHash, requestCountry } from '../lib/identity'
 import {
@@ -68,7 +68,6 @@ async function turnstileError(c: Context<AppEnv>, token: unknown): Promise<Error
  * 防呆：签名 Cookie、IP 哈希、人机验证都依赖密钥。线上漏配任何一个，
  * 就可能把 IP 存成不加盐的哈希或让设备标识可以伪造，所以缺了就拒绝所有写操作，而不是带病运行。
  */
-const MIN_SECRET_LENGTH = 16
 function secretsReady(env: AppEnv['Bindings']): boolean {
   return [env.COOKIE_SECRET, env.IP_SALT, env.TURNSTILE_SECRET_KEY].every(
     (v) => typeof v === 'string' && v.length >= MIN_SECRET_LENGTH,

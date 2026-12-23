@@ -31,6 +31,16 @@ export const RATE = {
   reports: { voter: 10, ip: 20 },
 } as const
 
+/**
+ * 管理登录：同一 IP 每小时最多试几次。登录成功会清零。
+ * 密钥至少 16 位，放宽到几十次也试不出来；定得太紧，反而会被共用同一个出口 IP 的人乱试几次就锁在外面。
+ * 参照：NIST SP 800-63B 第 4 版 3.2.2 节要求连续失败不超过 100 次，并说明这是上限、可以定得更低。
+ */
+export const ADMIN_LOGIN_PER_HOUR = 10
+
+/** 密钥最短长度。短于这个长度按没配置处理 */
+export const MIN_SECRET_LENGTH = 16
+
 export const PAGE_CACHE_SECONDS = 60
 
 /** 首页空状态和"热门职业"里展示的入口。pnpm occupations 会检查这些 slug 都存在。 */

@@ -8,6 +8,7 @@ export { env }
 /** 清空业务数据，只留两个职业。每个用例开始前调用，用例之间互不影响。 */
 export async function resetDb(): Promise<void> {
   await env.DB.batch([
+    env.DB.prepare('DELETE FROM admin_login_attempts'),
     env.DB.prepare('DELETE FROM reports'),
     env.DB.prepare('DELETE FROM likes'),
     env.DB.prepare('DELETE FROM comments'),

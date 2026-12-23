@@ -10,6 +10,18 @@ beforeEach(async () => {
 const count = async (sql: string, ...binds: unknown[]) => (await one<{ n: number }>(sql, ...binds))!.n
 
 describe('并发请求', () => {
+  it('同一 IP 同时试 30 次错误的管理密钥，只有 10 次轮得到比对', async () => {
+    const results = await Promise.all(
+      Array.from({ length: 30 }, (_, i) =>
+        new Device('198.51.100.7').call('/admin/login', { form: { token: `wrong-${i}` }, origin: 'http://localhost' }),
+      ),
+    )
+    const statuses = results.map((r) => r.status)
+    expect(statuses.filter((s) => s === 303)).toHaveLength(10)
+    expect(statuses.filter((s) => s === 429)).toHaveLength(20)
+    expect(await count('SELECT COUNT(*) AS n FROM admin_login_attempts')).toBe(10)
+  })
+
   it('同一 IP 换 8 台设备同时举报，只算 1 次，留言不会被隐藏', async () => {
     const id = await postMessage()
     const results = await Promise.all(

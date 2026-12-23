@@ -1,11 +1,13 @@
 // 极简管理页：复核被举报的内容、审核用户填写的职业。只有中文。
-// 入口 /admin，用 ADMIN_TOKEN 登录；没有配置 ADMIN_TOKEN 时整个管理页不存在（404）。
+// 入口 /admin，用 ADMIN_TOKEN 登录；没有配置 ADMIN_TOKEN、密钥太短、线上用了测试密钥时整个管理页不存在（404）。
+// 登录按 IP 限流：密钥再长，也不该让人无限次地试。
 import { Hono, type Context } from 'hono'
 import { deleteCookie, getSignedCookie, setSignedCookie } from 'hono/cookie'
 import { html } from 'hono/html'
 import type { Child, FC } from 'hono/jsx'
 import type { AppEnv } from '../env'
 import { purgePages } from '../lib/cache'
+import { MIN_SECRET_LENGTH } from '../lib/constants'
 import { formatDate } from '../lib/i18n'
 import {
   adminQueue,
@@ -16,6 +18,9 @@ import {
   type AdminMessage,
   type AdminOccupation,
 } from '../lib/queries'
+import { ipHash } from '../lib/identity'
+import { clearAdminLoginAttempts, takeAdminLoginSlot } from '../lib/ratelimit'
+import { isLocalHost } from '../lib/turnstile'
 import { parseId } from '../lib/validate'
 
 const COOKIE = 'adm'
@@ -28,6 +33,16 @@ async function sha256(text: string): Promise<string> {
 
 async function isAdmin(c: Context<AppEnv>): Promise<boolean> {
   return (await getSignedCookie(c, c.env.COOKIE_SECRET, COOKIE)) === '1'
+}
+
+/**
+ * 管理页开不开。密钥没配或太短不开；线上域名用了 test- 开头的测试密钥也不开
+ * （测试密钥写在公开仓库的 vitest.config.ts 里，谁都看得到）。
+ */
+function adminEnabled(c: Context<AppEnv>): boolean {
+  const token = c.env.ADMIN_TOKEN
+  if (typeof token !== 'string' || token.length < MIN_SECRET_LENGTH) return false
+  return isLocalHost(new URL(c.req.url).hostname) || !token.startsWith('test-')
 }
 
 /** 管理页的表单提交必须带本站的 Origin */
@@ -139,7 +154,7 @@ const Queue: FC<{ messages: AdminMessage[]; comments: AdminComment[]; occupation
   </Shell>
 )
 
-const Login: FC<{ failed: boolean }> = ({ failed }) => (
+const Login: FC<{ failed: 'token' | 'limit' | null }> = ({ failed }) => (
   <Shell title="管理登录">
     <h1>管理登录</h1>
     <form method="post" action="/admin/login" class="form">
@@ -150,7 +165,7 @@ const Login: FC<{ failed: boolean }> = ({ failed }) => (
         <input id="token" class="input" type="password" name="token" autocomplete="current-password" required />
         {failed ? (
           <p class="field-error" role="alert">
-            密钥不对。
+            {failed === 'limit' ? '尝试次数太多，一小时后再试。' : '密钥不对。'}
           </p>
         ) : null}
       </div>
@@ -164,14 +179,14 @@ const Login: FC<{ failed: boolean }> = ({ failed }) => (
 export const admin = new Hono<AppEnv>()
 
 admin.use('*', async (c, next) => {
-  if (!c.env.ADMIN_TOKEN) return c.notFound()
+  if (!adminEnabled(c)) return c.notFound()
   c.header('Cache-Control', 'no-store')
   c.header('X-Robots-Tag', 'noindex, nofollow')
   await next()
 })
 
 admin.get('/', async (c) => {
-  if (!(await isAdmin(c))) return c.html(html`<!doctype html>${(<Login failed={c.req.query('failed') === '1'} />)}`)
+  if (!(await isAdmin(c))) return c.html(html`<!doctype html>${(<Login failed={c.req.query('failed') === '1' ? 'token' : null} />)}`)
   const queue = await adminQueue(c.env.DB)
   return c.html(html`<!doctype html>${(<Queue {...queue} />)}`)
 })
@@ -180,8 +195,14 @@ admin.post('/login', async (c) => {
   if (!fromThisSite(c)) return c.text('Forbidden', 403)
   const form = await c.req.parseBody()
   const token = typeof form.token === 'string' ? form.token : ''
+  // 先占名额再比对：试满的 IP 连比对都轮不到，密钥对了也一样
+  const ip = await ipHash(c)
+  if (!(await takeAdminLoginSlot(c.env.DB, ip, Math.floor(Date.now() / 1000)))) {
+    return c.html(html`<!doctype html>${(<Login failed="limit" />)}`, 429)
+  }
   // 比较两边的哈希，避免按字符比较泄露长度和前缀
   if ((await sha256(token)) !== (await sha256(c.env.ADMIN_TOKEN ?? ''))) return c.redirect('/admin?failed=1', 303)
+  await clearAdminLoginAttempts(c.env.DB, ip)
   await setSignedCookie(c, COOKIE, '1', c.env.COOKIE_SECRET, {
     path: '/admin',
     httpOnly: true,
