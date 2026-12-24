@@ -19,6 +19,14 @@ describe('页面', () => {
     expect(await zh.text()).toContain('<html lang="zh-Hans">')
   })
 
+  it('每个页面都引用了网站图标（否则浏览器标签上是一个灰色的地球）', async () => {
+    for (const path of ['/en', '/zh', '/en/occupations', '/en/about', '/admin']) {
+      const html = await (await get(path)).text()
+      expect(html, path).toContain('<link rel="icon" href="/favicon.svg" type="image/svg+xml"')
+      expect(html, path).toContain('<link rel="apple-touch-icon" href="/apple-touch-icon.png"')
+    }
+  })
+
   it('没有语言前缀的未知地址，404 页用英文', async () => {
     const res = await get('/no-such-page', { 'accept-language': 'zh-CN' })
     expect(res.status).toBe(404)

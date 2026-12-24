@@ -102,6 +102,10 @@ export const Layout: FC<LayoutProps> = (p) => {
         <meta property="og:description" content={p.description} />
         <meta property="og:type" content="website" />
         <meta property="og:url" content={url(lang)} />
+        {/* 图标放在 public/ 根目录（不在 assets/ 里：打包会清空那个目录）。192 的图片给不认矢量图标的浏览器，180 的方形给手机主屏幕 */}
+        <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+        <link rel="icon" href="/favicon-192.png" type="image/png" sizes="192x192" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
         <link rel="stylesheet" href="/assets/app.css" />
         <script type="module" src="/assets/app.js"></script>
         {p.turnstileKey ? (

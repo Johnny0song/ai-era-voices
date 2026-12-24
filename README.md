@@ -103,6 +103,8 @@ This service uses the ESCO classification of the European Commission.
 
 线上管理密钥的本地备份在 `.admin-token.production`（不进仓库）。
 
+网站图标（浏览器标签和手机主屏幕上的那个）在 `public/` 根目录：`favicon.svg`、`favicon-192.png`、`apple-touch-icon.png`。画的是深墨色底上五根柱子，颜色是深色页面用的五种感受色。页面上仍然不放 Logo 图形（见 DESIGN.md），图标只出现在浏览器标签上。改了矢量图后用 `sips -s format png -z 192 192 public/favicon.svg --out public/favicon-192.png` 重新出图片；180 的那张要用铺满不留圆角的方形。
+
 ## 部署到 Cloudflare
 
 下面是从零部署的完整步骤。已经部署过的环境，改完代码后只需要 `pnpm build:client && pnpm wrangler deploy`；有新的迁移文件时先执行第 4 步的建表命令。
