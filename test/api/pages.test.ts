@@ -108,6 +108,17 @@ describe('页面', () => {
   })
 })
 
+describe('正式网址', () => {
+  it('从旧地址打开，canonical、sitemap、robots 也都写正式网址', async () => {
+    const old = 'https://work-voices.songlabs.workers.dev'
+    const home = await (await new Device().call(`${old}/zh`)).text()
+    expect(home).toContain('<link rel="canonical" href="https://work-voices.pages.dev/zh"')
+    expect(home).not.toContain('workers.dev')
+    expect(await (await new Device().call(`${old}/robots.txt`)).text()).toContain('Sitemap: https://work-voices.pages.dev/sitemap.xml')
+    expect(await (await new Device().call(`${old}/sitemap.xml`)).text()).not.toContain('workers.dev')
+  })
+})
+
 describe('只走 HTTPS', () => {
   it('线上域名的 HTTP 请求跳转到 HTTPS，路径和参数保留', async () => {
     const res = await new Device().call('http://voices.example.org/zh/o/software-developer?sort=hot')

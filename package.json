@@ -10,6 +10,7 @@
     "design": "tsx scripts/build-design.ts",
     "occupations": "tsx scripts/build-occupations.ts",
     "db:local": "wrangler d1 migrations apply DB --local && wrangler d1 execute DB --local --file=data/generated/seed.sql",
+    "deploy:pages": "cd pages && wrangler pages deploy --branch main --commit-dirty=true",
     "test": "vitest run",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.client.json && tsc --noEmit -p tsconfig.node.json"
   },

@@ -24,9 +24,11 @@
     }
   ],
   "vars": {
-    // 线上 Turnstile 站点密钥（公开值，只对 Turnstile 站点里登记的域名有效，现在是 work-voices.songlabs.workers.dev）。
+    // 线上 Turnstile 站点密钥（公开值，只对 Turnstile 站点里登记的域名有效，要有 work-voices.pages.dev 和 work-voices.songlabs.workers.dev 两个）。
     // 本地开发在 .dev.vars 里用测试密钥覆盖它；测试在 vitest.config.ts 里固定用测试密钥。
     "TURNSTILE_SITE_KEY": "0x4AAAAAAGvBmb1TdUPY8edT",
-    "EDGE_CACHE": "on"
+    "EDGE_CACHE": "on",
+    // 正式网址（pages/ 目录那个 Pages 项目）。workers.dev 地址照常能用，但国内打不开，搜索引擎也以这个为准
+    "SITE_ORIGIN": "https://work-voices.pages.dev"
   }
 }

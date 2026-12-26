@@ -1,0 +1,9 @@
+{
+  "$schema": "../node_modules/wrangler/config-schema.json",
+  // 正式网址 https://work-voices.pages.dev 的入口：一个 Cloudflare Pages 项目，只负责把请求原样转给上一级目录的 Worker。
+  // 为什么要这一层：Worker 自带的 *.workers.dev 在国内打不开，*.pages.dev 大多打得开（2026-12-26 实测）。
+  "name": "work-voices",
+  "pages_build_output_dir": "./public",
+  "compatibility_date": "2026-12-01",
+  "services": [{ "binding": "VOICES", "service": "work-voices" }]
+}

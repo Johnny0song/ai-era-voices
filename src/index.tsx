@@ -93,8 +93,10 @@ function langOf(c: Context<AppEnv>): Lang {
   return c.req.param('lang') as Lang
 }
 
+/** 写进网页给搜索引擎看的网址前缀。只用于显示，同源检查、Cookie、缓存仍按请求的域名来 */
 function origin(c: Context<AppEnv>): string {
-  return new URL(c.req.url).origin
+  const url = new URL(c.req.url)
+  return isLocalHost(url.hostname) ? url.origin : c.env.SITE_ORIGIN || url.origin
 }
 
 function notFound(c: Context<AppEnv>, lang: Lang) {

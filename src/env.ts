@@ -9,6 +9,8 @@ export type Env = {
   ADMIN_TOKEN?: string
   /** "on" 时页面走边缘缓存；测试里关掉 */
   EDGE_CACHE?: string
+  /** 正式网址。写进 canonical、sitemap、robots.txt，从哪个域名打开都一样；不设置时用当前域名 */
+  SITE_ORIGIN?: string
 }
 
 export type AppEnv = { Bindings: Env }

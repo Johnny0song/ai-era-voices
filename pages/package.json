@@ -1,0 +1,5 @@
+{
+  "name": "work-voices-pages",
+  "private": true,
+  "description": "不能删：没有它，本机跑 wrangler pages dev 会去读上一级 Worker 的配置，转发绑定不生效"
+}

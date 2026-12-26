@@ -97,9 +97,20 @@ This service uses the ESCO classification of the European Commission.
 
 ## 线上地址
 
-<https://work-voices.songlabs.workers.dev>（Cloudflare Workers 免费版，数据库在 APAC 区域）
+- 正式网址：<https://work-voices.pages.dev>。对外贴链接用这个。
+- 旧网址：<https://work-voices.songlabs.workers.dev>，照常能用，但国内打不开。
 
-网址第一段 `work-voices` 是 Worker 名（`wrangler.jsonc` 的 `name`），第二段 `songlabs` 是 Cloudflare 账号的 workers.dev 子域。2026-12-23 在 Cloudflare 后台把账号子域从 `ai-era-voices` 改成 `songlabs`、Worker 从 `songjun` 改成 `work-voices`，旧地址不再可用。
+两个网址是同一个程序、同一份数据（Cloudflare Workers 免费版，数据库在 APAC 区域）。`pages.dev` 那个是 `pages/` 目录里的 Cloudflare Pages 项目，只把请求原样转给 Worker，平时改代码不用管它。改了 `pages/` 才需要单独发布：
+
+```bash
+pnpm deploy:pages
+```
+
+canonical、sitemap、robots.txt 写哪个网址由 `wrangler.jsonc` 的 `SITE_ORIGIN` 决定。Turnstile 站点里要同时登记两个域名。
+
+本机预览 `pages/` 时，先把 `pages/wrangler.jsonc` 的 `name` 临时换一个：它和 Worker 同名，本机会把请求转给自己，一直循环到内存耗尽。看完改回来。
+
+旧网址第一段 `work-voices` 是 Worker 名（`wrangler.jsonc` 的 `name`），第二段 `songlabs` 是 Cloudflare 账号的 workers.dev 子域。2026-12-23 在 Cloudflare 后台把账号子域从 `ai-era-voices` 改成 `songlabs`、Worker 从 `songjun` 改成 `work-voices`，旧地址不再可用。
 
 线上管理密钥的本地备份在 `.admin-token.production`（不进仓库）。
 
@@ -195,7 +206,7 @@ This service uses the ESCO classification of the European Commission.
 - **匿名防刷有上限**：换网络、清 Cookie 仍然可以重复留言和点赞，只是每小时有次数上限。
 - **ESCO 英文别名没取全**：ESCO 接口在拉取别名时频繁报错，目前只取到前 450 个职业的别名。中文搜索不受影响（中文别名是自己整理的）；英文搜索对部分口语叫法可能搜不到，可以用续传命令补齐后重跑 `pnpm occupations`。
 - **中文译名是机器翻译**：2,942 个译名没有逐个人工校对。
-- **国内访问**：`workers.dev` 域名在中国大陆通常无法直接访问，需要绑定自己的域名；免费版 Turnstile 在中国大陆的可用性也没有保证。
+- **国内访问**：2026-12-26 从国内 10 个测试点测，`workers.dev` 全打不开，`pages.dev` 有 8 个打得开，人机验证的脚本 10 个都能加载。都是免费域名，以后可能变，长期要绑自己的域名。
 - **缓存延迟**：含留言的页面在边缘缓存 60 秒。写操作会清掉处理这次请求的那个机房的缓存，其他地区的访问者最多晚 60 秒看到变化（包括被隐藏的内容最多多显示 60 秒）。
 - **没有自动内容审核**：只有举报、自动隐藏和人工复核。
 - **留言不翻译**：按原文显示并标注语言。
