@@ -865,6 +865,10 @@ main > * + *,
   font-size: var(--fs-sm);
 }
 
+.form-public {
+  font-size: var(--fs-sm);
+}
+
 .form-submit {
   display: grid;
   gap: var(--sp-3);

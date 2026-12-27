@@ -48,6 +48,39 @@ function checkContent(form: HTMLFormElement, area: HTMLTextAreaElement): string 
   return null
 }
 
+function occupationNameOk(name: string): boolean {
+  const len = charLength(name)
+  return len >= 2 && len <= 60
+}
+
+/** 这一项现在填对了没有，规则和提交时一样 */
+function fieldOk(form: HTMLFormElement, field: string): boolean {
+  const data = new FormData(form)
+  if (field === 'content') {
+    const area = form.querySelector<HTMLTextAreaElement>('textarea[name="content"]')
+    return area !== null && checkContent(form, area) === null
+  }
+  if (field === 'sentiment') return Boolean(data.get('sentiment'))
+  if (field === 'tags') return tagsOk(data.getAll('tags').length)
+  if (field === 'occupation_name') return occupationNameOk(String(data.get('custom_occupation') ?? ''))
+  return true
+}
+
+const tagsOk = (n: number): boolean => n >= 1 && n <= 3
+
+/** 提交时报过错的项，改对了就当场收起红字；还没改对的留着 */
+function initErrorClearing(form: HTMLFormElement): void {
+  const recheck = (ev: Event) => {
+    const slot = (ev.target as HTMLElement).closest('.field')?.querySelector<HTMLElement>('[data-error-for]')
+    if (!slot || slot.hidden || !fieldOk(form, slot.dataset.errorFor ?? '')) return
+    slot.hidden = true
+    slot.textContent = ''
+    slot.closest('.field')?.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'))
+  }
+  form.addEventListener('input', recheck)
+  form.addEventListener('change', recheck)
+}
+
 function turnstileToken(form: HTMLFormElement): string {
   return form.querySelector<HTMLInputElement>('[name="cf-turnstile-response"]')?.value ?? ''
 }
@@ -111,6 +144,7 @@ async function submitWith(
 function initMessageForm(form: HTMLFormElement): void {
   initCounters(form)
   initTagLimit(form)
+  initErrorClearing(form)
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault()
     clearErrors(form)
@@ -121,12 +155,11 @@ function initMessageForm(form: HTMLFormElement): void {
     const problems: [string, string][] = []
     const custom = data.get('custom_occupation')
     if (typeof custom === 'string') {
-      const len = charLength(custom)
-      if (len < 2 || len > 60) problems.push(['occupation_name', 'occupation_name'])
+      if (!occupationNameOk(custom)) problems.push(['occupation_name', 'occupation_name'])
     }
     if (!data.get('sentiment')) problems.push(['sentiment', 'sentiment'])
     const tags = data.getAll('tags')
-    if (tags.length < 1 || tags.length > 3) problems.push(['tags', 'tags'])
+    if (!tagsOk(tags.length)) problems.push(['tags', 'tags'])
     const contentError = checkContent(form, area)
     if (contentError) problems.push(['content', contentError])
     if (problems.length === 0 && !turnstileToken(form)) problems.push(['', 'turnstile'])
@@ -156,6 +189,7 @@ function initMessageForm(form: HTMLFormElement): void {
 
 function initCommentForm(form: HTMLFormElement): void {
   initCounters(form)
+  initErrorClearing(form)
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault()
     clearErrors(form)

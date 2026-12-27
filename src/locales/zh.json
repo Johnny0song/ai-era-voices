@@ -98,6 +98,7 @@
   "form.verify": "人机验证",
   "form.submit": "发布",
   "form.submitting": "正在发布…",
+  "form.public": "发布后所有人都能看到，你自己不能修改或删除。想撤下，要发邮件告诉我们。",
   "form.privacy": "不保存姓名、邮箱和 IP 原文。会保存国家/地区、一个匿名编号，以及 IP 加密后的代码，用来防止刷屏。",
 
   "msg.metaTitle": "{name}的心声",

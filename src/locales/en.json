@@ -98,6 +98,7 @@
   "form.verify": "Human check",
   "form.submit": "Post",
   "form.submitting": "Posting…",
+  "form.public": "Everyone can see what you post, and you can't edit or delete it yourself. To take it down, you have to email us.",
   "form.privacy": "We never store your name, email or raw IP address. We do keep the country or region, a random ID and a scrambled code made from your IP address, to prevent spam.",
 
   "msg.metaTitle": "A voice from {name}",

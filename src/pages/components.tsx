@@ -540,6 +540,7 @@ export const MessageForm: FC<{
 
     <p class="form-error" data-form-error role="alert" hidden></p>
     <div class="form-submit">
+      <p class="form-public">{t(lang, 'form.public')}</p>
       <button type="submit" class="btn btn-primary">
         {t(lang, 'form.submit')}
       </button>
@@ -579,8 +580,11 @@ export const CommentForm: FC<{ lang: Lang; siteKey: string; messageId: number }>
     </div>
     <Turnstile siteKey={siteKey} lang={lang} />
     <p class="form-error" data-form-error role="alert" hidden></p>
-    <button type="submit" class="btn btn-secondary">
-      {t(lang, 'msg.commentSubmit')}
-    </button>
+    <div class="form-submit">
+      <p class="form-public">{t(lang, 'form.public')}</p>
+      <button type="submit" class="btn btn-secondary">
+        {t(lang, 'msg.commentSubmit')}
+      </button>
+    </div>
   </form>
 )
