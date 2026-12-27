@@ -1,8 +1,8 @@
 // 各个页面。数据由 src/index.tsx 查好后传进来，这里只负责渲染。
 import type { FC } from 'hono/jsx'
 import groups from '../data/isco-groups.json'
-import type { Lang } from '../lib/constants'
-import { formatDate, formatNumber, t } from '../lib/i18n'
+import { CONTACT_EMAIL, ENOUGH_FOR_STATS, type Lang } from '../lib/constants'
+import { contentLang, formatDate, formatNumber, t } from '../lib/i18n'
 import type {
   CommentView,
   GlobalStats,
@@ -91,6 +91,7 @@ export const HomePage: FC<Base & { stats: GlobalStats; featured: OccupationLink[
           q={p.feed.q}
           tags={p.feed.tags}
           items={p.feed.items}
+          total={stats.messages}
           hasMore={p.feed.hasMore}
           empty={<p class="empty">{t(lang, 'feed.empty')}</p>}
         />
@@ -154,7 +155,7 @@ export const OccupationPage: FC<
         </p>
       </header>
 
-      {occ.messageCount > 0 ? (
+      {occ.messageCount >= ENOUGH_FOR_STATS ? (
         <section class="stats">
           <SentimentBar lang={lang} counts={stats.sentiments} />
           {stats.tags.length ? (
@@ -178,6 +179,7 @@ export const OccupationPage: FC<
         q={p.feed.q}
         tags={p.feed.tags}
         items={p.feed.items}
+        total={occ.messageCount}
         hasMore={p.feed.hasMore}
         hideOccupation
         empty={
@@ -233,7 +235,7 @@ export const MessagePage: FC<Base & { m: MessageView; comments: CommentView[]; s
           <ol class="comment-list">
             {p.comments.map((c) => (
               <li class="comment" id={`c-${c.id}`}>
-                <p class="comment-body" lang={c.lang === 'zh' ? 'zh-Hans' : c.lang}>
+                <p class="comment-body" lang={contentLang(c.content, c.lang) === 'zh' ? 'zh-Hans' : contentLang(c.content, c.lang)}>
                   {c.content}
                 </p>
                 <p class="card-meta">
@@ -372,6 +374,19 @@ export const AboutPage: FC<Base> = ({ lang, origin }) => (
       </ol>
       <h2>{t(lang, 'about.moderation.title')}</h2>
       <p>{t(lang, 'about.moderation.body')}</p>
+      <h2 id="privacy">{t(lang, 'about.privacy.title')}</h2>
+      <p>{t(lang, 'about.privacy.lede')}</p>
+      <ul>
+        <li>{t(lang, 'about.privacy.1')}</li>
+        <li>{t(lang, 'about.privacy.2')}</li>
+        <li>{t(lang, 'about.privacy.3')}</li>
+        <li>{t(lang, 'about.privacy.4')}</li>
+      </ul>
+      <p>{t(lang, 'about.privacy.verify')}</p>
+      <p>{t(lang, 'about.privacy.removal')}</p>
+      <p>
+        <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>
+      </p>
       <h2>{t(lang, 'about.data.title')}</h2>
       <p>{t(lang, 'about.data.body')}</p>
       <p lang="en">{t(lang, 'about.data.attribution')}</p>

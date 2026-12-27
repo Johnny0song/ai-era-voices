@@ -3,9 +3,9 @@
 // 内容安全策略不允许内联样式，所以不写 style 属性；比例用 SVG 的几何属性表达。
 import { raw } from 'hono/html'
 import type { Child, FC } from 'hono/jsx'
-import { LIMITS, SENTIMENTS, type Lang, type Sentiment } from '../lib/constants'
+import { ENOUGH_FOR_STATS, LIMITS, SENTIMENTS, type Lang, type Sentiment } from '../lib/constants'
 import { countryName, countryOptions } from '../lib/countries'
-import { formatDate, formatNumber, otherLang, t } from '../lib/i18n'
+import { contentLang, formatDate, formatNumber, otherLang, t } from '../lib/i18n'
 import type { MessageView } from '../lib/queries'
 
 // ---------- 图标（内联 SVG，装饰性，对读屏隐藏） ----------
@@ -137,7 +137,7 @@ export const Layout: FC<LayoutProps> = (p) => {
           <div class="container container-wide">
             <p>{t(lang, 'footer.note')}</p>
             <p>
-              {t(lang, 'footer.esco')} <a href={`/${lang}/about`}>{t(lang, 'footer.privacy')}</a>
+              {t(lang, 'footer.esco')} <a href={`/${lang}/about#privacy`}>{t(lang, 'footer.privacy')}</a>
             </p>
           </div>
         </footer>
@@ -190,10 +190,10 @@ export const SentimentLabel: FC<{ lang: Lang; sentiment: Sentiment }> = ({ lang,
   </span>
 )
 
-/** 五种感受的占比条 + 图例。没有数据时不渲染。 */
+/** 五种感受的占比条 + 图例。留言太少时不渲染，见 ENOUGH_FOR_STATS。 */
 export const SentimentBar: FC<{ lang: Lang; counts: Record<Sentiment, number> }> = ({ lang, counts }) => {
   const total = SENTIMENTS.reduce((s, k) => s + counts[k], 0)
-  if (total === 0) return null
+  if (total < ENOUGH_FOR_STATS) return null
   const GAP = 0.4
   let x = 0
   const segments = SENTIMENTS.filter((k) => counts[k] > 0).map((k) => {
@@ -239,6 +239,7 @@ export const MessageCard: FC<{
 }> = ({ lang, m, full, hideOccupation }) => {
   const href = `/${lang}/m/${m.id}`
   const country = countryName(lang, m.country)
+  const textLang = contentLang(m.content, m.lang)
   const long = [...m.content].length > READ_MORE_AT || m.content.split('\n').length > 6
   const occLink = (
     <a href={`/${lang}/o/${m.occSlug}`} rel={m.occStatus === 'pending' ? 'nofollow' : undefined}>
@@ -252,12 +253,12 @@ export const MessageCard: FC<{
         <SentimentLabel lang={lang} sentiment={m.sentiment} />
         {country ? <span>{country}</span> : null}
         <time datetime={new Date(m.createdAt * 1000).toISOString()}>{formatDate(lang, m.createdAt)}</time>
-        {m.lang !== lang ? <span class="badge">{m.lang.toUpperCase()}</span> : null}
+        {textLang !== lang ? <span class="badge">{textLang.toUpperCase()}</span> : null}
         {m.occStatus === 'pending' && !hideOccupation ? (
           <span class="badge">{t(lang, 'card.pendingOccupation')}</span>
         ) : null}
       </p>
-      <p class={`card-body ${full ? '' : 'clamp'}`} lang={m.lang === 'zh' ? 'zh-Hans' : m.lang}>
+      <p class={`card-body ${full ? '' : 'clamp'}`} lang={textLang === 'zh' ? 'zh-Hans' : textLang}>
         {m.content}
       </p>
       {!full && long ? (
@@ -354,12 +355,16 @@ export const Feed: FC<{
   q: FeedQuery
   tags: string[]
   items: MessageView[]
+  /** 不加筛选时一共有多少条 */
+  total: number
   hasMore: boolean
   hideOccupation?: boolean
   /** 完全没有留言时显示的内容（没有筛选条件时才用） */
   empty: Child
-}> = ({ lang, base, q, tags, items, hasMore, hideOccupation, empty }) => {
+}> = ({ lang, base, q, tags, items, total, hasMore, hideOccupation, empty }) => {
   const filtered = Boolean(q.sentiment || q.tag)
+  // 从带参数的链接进来时照样显示筛选项，不然没法退回全部
+  const showFilters = total >= ENOUGH_FOR_STATS || filtered || q.sort !== 'new'
   const nothingAtAll = items.length === 0 && !filtered && q.page === 1
   return (
     <section id="voices" class="feed" aria-labelledby="voices-title">
@@ -368,7 +373,7 @@ export const Feed: FC<{
         empty
       ) : (
         <>
-          <FeedFilters lang={lang} base={base} q={q} tags={tags} />
+          {showFilters ? <FeedFilters lang={lang} base={base} q={q} tags={tags} /> : null}
           {items.length === 0 ? (
             <p class="empty">
               {t(lang, 'feed.emptyFiltered')} <a href={`${base}#voices`}>{t(lang, 'feed.clear')}</a>
@@ -538,7 +543,9 @@ export const MessageForm: FC<{
       <button type="submit" class="btn btn-primary">
         {t(lang, 'form.submit')}
       </button>
-      <p class="hint">{t(lang, 'form.privacy')}</p>
+      <p class="hint">
+        {t(lang, 'form.privacy')} <a href={`/${lang}/about#privacy`}>{t(lang, 'footer.privacy')}</a>
+      </p>
     </div>
   </form>
 )

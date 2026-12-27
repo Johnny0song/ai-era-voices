@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it } from 'vitest'
-import { Device, mockTurnstile, postMessage, resetDb } from './helpers'
+import { Device, mockTurnstile, postMessage, resetDb, VALID_MESSAGE } from './helpers'
 
 beforeEach(async () => {
   await resetDb()
@@ -77,6 +77,51 @@ describe('页面', () => {
     const odd = await get('/zh?sentiment=xxx&tag=yyy&page=-3&sort=zzz')
     expect(odd.status).toBe(200)
     expect(await odd.text()).toContain('第一条')
+  })
+
+  it('留言不到 10 条时只显示条数，不显示占比条和筛选项；够了才显示', async () => {
+    // 每条换一个 IP，不然会撞上每小时限流
+    const post = async (i: number) => {
+      const res = await new Device().call('/api/messages', {
+        json: { ...VALID_MESSAGE, content: `第 ${i} 条：效率高了，但我也担心自己的岗位` },
+        ip: `198.51.100.${i + 1}`,
+      })
+      expect(res.status).toBe(201)
+    }
+    for (let i = 0; i < 9; i++) await post(i)
+    for (const path of ['/zh', '/zh/o/software-developer']) {
+      const few = await (await get(path)).text()
+      expect(few, path).toContain('第 8 条')
+      expect(few, path).not.toContain('class="sentiment-stats"')
+      expect(few, path).not.toContain('class="filters"')
+    }
+    expect(await (await get('/zh')).text()).toContain('class="stat-row"')
+    // 从带参数的链接进来，要能退回全部
+    expect(await (await get('/zh?tag=productivity')).text()).toContain('class="filters"')
+    await post(9)
+    for (const path of ['/zh', '/zh/o/software-developer']) {
+      const enough = await (await get(path)).text()
+      expect(enough, path).toContain('class="sentiment-stats"')
+      expect(enough, path).toContain('class="filters"')
+    }
+  })
+
+  it('语言标签按正文判断，不按发布时的页面语言', async () => {
+    await postMessage({ lang: 'zh', content: 'Students still need a real person to answer their questions.' })
+    const en = await (await get('/en')).text()
+    expect(en).toContain('Students still need')
+    expect(en).not.toContain('>ZH</span>')
+    expect(await (await get('/zh')).text()).toContain('>EN</span>')
+  })
+
+  it('隐私说明写清楚存了什么，并给出联系邮箱；页脚和表单都链过去', async () => {
+    const zh = await (await get('/zh/about')).text()
+    expect(zh).toContain('id="privacy"')
+    expect(zh).toContain('IP 地址加密后的一串代码')
+    expect(zh).toContain('mailto:songlabs-contact@googlegroups.com')
+    expect(await (await get('/en/about')).text()).toContain('A scrambled code made from your IP address')
+    const occ = await (await get('/zh/o/software-developer')).text()
+    expect(occ.match(/href="\/zh\/about#privacy"/g)?.length).toBe(2)
   })
 
   it('职业目录按分类列出职业', async () => {

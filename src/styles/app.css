@@ -941,11 +941,16 @@ main > * + *,
   margin-top: var(--sp-5);
 }
 
-.prose ol {
+.prose ol,
+.prose ul {
   list-style: decimal;
   padding-inline-start: var(--sp-5);
   display: grid;
   gap: var(--sp-2);
+}
+
+.prose ul {
+  list-style: disc;
 }
 
 /* ---------- 举报前的人机验证：出现在操作行下面，通过后自动消失 ---------- */

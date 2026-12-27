@@ -7,6 +7,12 @@ export const DEFAULT_LANG: Lang = 'en'
 export const SENTIMENTS = ['optimistic', 'cautious', 'mixed', 'worried', 'indifferent'] as const
 export type Sentiment = (typeof SENTIMENTS)[number]
 
+/** 对外联系邮箱：撤下留言、隐私问题。Song Labs 的 Google 群组，不是个人邮箱 */
+export const CONTACT_EMAIL = 'songlabs-contact@googlegroups.com'
+
+/** 留言少于这个数时，不画感受占比条、不显示筛选项：两条留言算出的“50%”没有意义，筛选项还会把留言挤到下面 */
+export const ENOUGH_FOR_STATS = 10
+
 export const LIMITS = {
   contentMin: 10,
   contentMax: 1000,
