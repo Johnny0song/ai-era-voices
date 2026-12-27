@@ -5,7 +5,7 @@
   "nav.about": "About",
   "nav.switch": "中文",
   "nav.skip": "Skip to content",
-  "footer.note": "Anonymous, public, nothing made up. Every entry comes from a real person.",
+  "footer.note": "Anonymous and public. We don't check who writes the entries.",
   "footer.esco": "This service uses the ESCO classification of the European Commission.",
   "footer.privacy": "Privacy",
 
@@ -126,7 +126,7 @@
   "about.how.title": "How it works",
   "about.how.body": "Search for your occupation, choose an overall feeling and a few topics, and write about your experience. Others can agree and comment. Each occupation page shows how feelings are distributed for that occupation.",
   "about.rules.title": "Three principles",
-  "about.rules.1": "Nothing made up: there are no sample entries and no invented numbers. Where nobody has spoken, the page is empty.",
+  "about.rules.1": "No invented numbers. The first two entries were posted by the site's maker while testing. Everything after that is posted anonymously by visitors, and we don't check who they are. Where nobody has spoken, the page is empty.",
   "about.rules.2": "Anonymous: no sign-up, and no names, emails or raw IP addresses are stored. The Privacy section below lists exactly what is.",
   "about.rules.3": "Comparable: feelings and topics use fixed options, so occupations and countries can be compared.",
   "about.moderation.title": "Moderation",
